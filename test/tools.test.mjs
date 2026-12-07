@@ -4,13 +4,8 @@
 // can change without a single commit here, and the README would start lying silently. These
 // checks catch that before a user does.
 //
-// The server also lists a fifth tool, the reviews one, whose upstream endpoint is retired. It is
-// deliberately absent from the README, and the last test pins that state instead of ignoring it:
-// if the endpoint comes back, or the server stops listing it, the run goes red and the README
-// needs a decision rather than a silent drift.
-//
 // One test calls a tool for real. Listing tools accepts any non-empty key, so a contract check
-// that only lists tools stays green with a revoked or mistyped key. That call costs 5 credits,
+// that only lists tools stays green with a revoked or mistyped key. That call costs 10 credits,
 // which is the price of a canary that can fail for the right reason.
 //
 // Run: HASDATA_API_KEY=your_key_here npm test
@@ -28,11 +23,6 @@ const EXPECTED = {
     hasdata_amazon_product_getProductDetails: ['asin'],
     hasdata_amazon_seller_getSellerDetails: ['sellerId'],
     hasdata_amazon_seller_products_getSellerProducts: ['sellerId'],
-};
-
-// Listed by the server, retired upstream. Not documented in the README on purpose.
-const RETIRED = {
-    hasdata_amazon_reviews_getProductReviews: ['asin'],
 };
 
 // A streamable HTTP body arrives either as plain JSON or as server-sent events. One SSE event
@@ -106,22 +96,20 @@ function listTools() {
 
 const live = { skip: KEY ? false : 'HASDATA_API_KEY is not set, skipping the live checks' };
 
-const ALL = { ...EXPECTED, ...RETIRED };
-
-test('apis=amazon exposes the documented tools and nothing else', live, async () => {
+test('apis=amazon exposes exactly four tools', live, async () => {
     const tools = await listTools();
     const names = tools.map((t) => t.name).sort().join(', ');
     assert.equal(
         tools.length,
-        Object.keys(ALL).length,
-        `expected ${Object.keys(ALL).length} tools, got ${tools.length}: ${names}`
+        Object.keys(EXPECTED).length,
+        `expected ${Object.keys(EXPECTED).length} tools, got ${tools.length}: ${names}`
     );
 });
 
 test('the tool names have not changed', live, async () => {
     const tools = await listTools();
     const names = new Set(tools.map((t) => t.name));
-    for (const expected of Object.keys(ALL)) {
+    for (const expected of Object.keys(EXPECTED)) {
         assert.ok(names.has(expected), `tool ${expected} is missing from the list`);
     }
 });
@@ -130,7 +118,7 @@ test('every tool still declares its required parameter', live, async () => {
     const tools = await listTools();
     for (const tool of tools) {
         const required = tool.inputSchema?.required ?? [];
-        const want = ALL[tool.name];
+        const want = EXPECTED[tool.name];
         assert.ok(want, `tool ${tool.name} is not covered by this test`);
         for (const param of want) {
             assert.ok(
@@ -158,22 +146,6 @@ test('the key is accepted by HasData', live, async () => {
     });
     assert.ok(!raw.includes('401 Unauthorized'), 'HasData rejected the key');
     assert.ok(!raw.includes('"isError":true'), `the tool call failed: ${raw.slice(0, 300)}`);
-});
-
-// The reviews endpoint is retired upstream and answers 400. The README does not document the
-// tool for that reason. This check exists so the omission stays deliberate: the day the call
-// succeeds, or the day the server drops the tool, this fails and the README gets revisited.
-test('the retired reviews tool still answers with an error', live, async () => {
-    const { raw } = await rpc('tools/call', {
-        name: 'hasdata_amazon_reviews_getProductReviews',
-        arguments: { asin: 'B0DHJ7SBDR' },
-    });
-    assert.ok(!raw.includes('401 Unauthorized'), 'HasData rejected the key');
-    assert.ok(
-        raw.includes('"isError":true'),
-        'the reviews endpoint answered successfully. It is retired upstream and left out of the '
-        + 'README on that basis, so document it again or drop this test.'
-    );
 });
 
 // The prompts and resources section of the README is generated from the live server, and the

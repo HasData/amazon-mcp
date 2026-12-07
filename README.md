@@ -16,7 +16,6 @@ https://mcp.hasdata.com/mcp?apis=amazon
 [![tool contract](https://github.com/HasData/amazon-mcp/actions/workflows/contract.yml/badge.svg)](https://github.com/HasData/amazon-mcp/actions/workflows/contract.yml)
 [![MCP](https://img.shields.io/badge/MCP-remote%20%7C%20streamable%20HTTP-6366f1?style=flat-square)](https://mcp.hasdata.com/mcp?apis=amazon)
 [![Tools](https://img.shields.io/badge/tools-4-10b981?style=flat-square)](#tools)
-- [Prompts and resources](#prompts-and-resources)
 [![npm](https://img.shields.io/npm/v/@hasdata/amazon-mcp?style=flat-square&logo=npm&label=npm&color=cb3837)](https://www.npmjs.com/package/@hasdata/amazon-mcp)
 [![PyPI](https://img.shields.io/pypi/v/hasdata-amazon-mcp?style=flat-square&logo=pypi&logoColor=white&label=PyPI&color=3775a9)](https://pypi.org/project/hasdata-amazon-mcp/)
 [![License](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
@@ -27,6 +26,7 @@ https://mcp.hasdata.com/mcp?apis=amazon
 - [Quick start](#quick-start)
 - [Example prompts](#example-prompts)
 - [Tools](#tools)
+- [Prompts and resources](#prompts-and-resources)
 - [Errors and failure paths](#errors-and-failure-paths)
 - [Pricing, free tier and limits](#pricing-free-tier-and-limits)
 - [Tool selection](#tool-selection)
@@ -171,12 +171,11 @@ A prompt that names a product rather than an ASIN takes two calls, one search to
 | Tool | What it returns |
 | --- | --- |
 | `hasdata_amazon_product_getProductDetails` | Title, brand, current/list/deal price, currency, availability, Buy Box seller, Prime eligibility, bullet points, A+ description, rating and review count, images,…. 10 credits a call |
-| `hasdata_amazon_reviews_getProductReviews` | Per-review title, body, star rating, author name and profile, review date, country, verified-purchase flag, helpful-vote count, variant/format attributes, and attached…. 10 credits a call |
 | `hasdata_amazon_search_getSearchResults` | The organic results list with ASIN, title, thumbnail, product URL, price and list price, currency, star rating, review count, Prime/sponsored flags, and position, plus…. 10 credits a call |
 | `hasdata_amazon_seller_getSellerDetails` | Business name, seller logo, About-this-seller text, overall feedback rating and lifetime/12-month/90-day/30-day rating breakdown, feedback count, business address and…. 10 credits a call |
-| `hasdata_amazon_seller_products_getSellerProducts` | Each product row with ASIN, title, image, product URL, price and list price, currency, star rating, review count, and Prime flag. 10 credits a call |
+| `hasdata_amazon_seller_products_getSellerProducts` | Each product row with ASIN, title, image, product URL, price and list price, currency, star rating, and review count. 10 credits a call |
 
-Five tools, 10 credits per successful call. Every tool accepts `domain` to switch marketplace, one of 23 values, `www.amazon.com` through the European, Asian and other regional marketplaces, and `language` where the marketplace offers more than one.
+Four tools, 10 credits per successful call. Every tool accepts `domain` to switch marketplace, one of 23 values, `www.amazon.com` through the European, Asian and other regional marketplaces, and `language` where the marketplace offers more than one.
 
 ### Get Amazon search results
 
@@ -194,7 +193,7 @@ A page of search results for a keyword.
 | `shippingLocation` | string | | Two-letter country code for the delivery address |
 | `language` | string | | Marketplace language code |
 
-Returns `productResults`, an `ads` array of sponsored placements, and `pagination` with `totalResults`, `currentPage`, `nextPageUrl` and `otherPageUrls`. Each result carries `position`, `asin`, `title`, `url`, `isSponsored`, a `price` object, `image`, `reviews` with `rating` and `totalReviews`, a `badges` object, `boughtInPastMonth` and `deliveryInfo`.
+Returns `searchInformation` with the echoed `query`, a `noResults` flag and the total as Amazon displays it, then `productResults`, an `ads` array of sponsored placements, and `pagination` with `totalResults`, `currentPage`, `nextPageUrl` and `otherPageUrls`. Each result carries `position`, `asin`, `title`, `url`, `isSponsored`, a `price` object, `image`, `reviews` with `rating` and `totalReviews`, a `badges` object, `boughtInPastMonth` and `deliveryInfo`.
 
 > A search result is deliberately thin. Brand, features, variants, images and the seller are not here, they come from the product tool below. Resolve the ASIN first, then read the product.
 
@@ -224,7 +223,7 @@ One product in full, by its ASIN.
 | :--- | :--- | :--- | :--- |
 | `asin` | string | yes | The Amazon Standard Identification Number |
 | `domain` | string | | Marketplace, defaults to `www.amazon.com` |
-| `otherSellers` | boolean | | Also collect competing offers. Costs 10 credits on top of the base, 15 instead of 10 |
+| `otherSellers` | boolean | | Also collect competing offers. Costs 5 credits on top of the base, 15 instead of 10 |
 | `deliveryZip` | string | | Postal code, which changes availability and delivery dates |
 | `shippingLocation` | string | | Two-letter country code for the delivery address |
 | `language` | string | | Marketplace language code |
@@ -300,18 +299,13 @@ The server ships one prompt, a ready-made workflow a client can offer instead of
 | --- | --- |
 | `amazon_product_research` | Compare Amazon offers for a product by price, rating and review count. |
 
-Alongside them the server exposes 9 resources, one per parameter whose accepted values are a fixed list. Reading one is cheaper than learning the vocabulary from a rejected call, and it costs no credits. Each URI is `hasdata://amazon/<parameter>`.
+Alongside it the server exposes 4 resources, one per parameter whose accepted values are a fixed list. Reading one is cheaper than learning the vocabulary from a rejected call, and it costs no credits. Each URI is `hasdata://amazon/<parameter>`.
 
 | Parameter | Values | What it selects |
 | --- | ---: | --- |
 | `domain` | 23 | Amazon domain to use. Default is www.amazon.com. |
 | `language` | 22 | Optional Amazon language code. Supported values depend on the selected domain. |
 | `shippingLocation` | 238 | The two-letter country code to define the country of the delivery address. |
-| `reviewerType` | 2 | The type of reviewers to filter. |
-| `stars` | 8 | The star ratings to filter reviews. |
-| `format` | 2 | The format type to filter reviews. Include reviews of any product format/variant or specifically to the current format/variant. |
-| `mediaType` | 2 | The media type to filter reviews. |
-| `sortBy` | 2 | The criterion to sort reviews. |
 | `sortBy` | 6 | Parameter used for sorting results |
 
 Both lists are served without an API key, so a client can read them before a user has signed up.
@@ -338,7 +332,7 @@ Each Amazon tool costs **10 credits per successful call**. Turning on `otherSell
 
 The free tier is **1,000 credits every month with no card**, which is 100 Amazon calls at the base rate. It renews with the billing cycle, so a low-volume agent runs on the free tier indefinitely.
 
-Paid plans start at **$59 a month** for 200,000 credits, which is 20,000 calls. The unit price falls with volume, from **$1.48 per 1,000 calls** on the entry plan to **$0.60** on Basic and **$0.41** across the Growth tiers. Current figures live on the [pricing page](https://hasdata.com/prices?utm_source=github&utm_medium=syndication&utm_campaign=amazon-mcp).
+Paid plans start at **$59 a month** for 200,000 credits, which is 20,000 calls. The unit price falls with volume, from **$2.95 per 1,000 calls** on the entry plan to **$1.19** on Basic and **$0.83** across the Growth tiers. Current figures live on the [pricing page](https://hasdata.com/prices?utm_source=github&utm_medium=syndication&utm_campaign=amazon-mcp).
 
 Your plan also sets concurrency. The free tier allows 5 requests at a time, Startup 5, Basic 15, and the Growth tiers run from 50 to 500. Retry on the 429 with a backoff in anything unattended, because an agent that fans out across ASINs will reach the ceiling before you do.
 
@@ -391,7 +385,7 @@ Amazon does not put them on the results page. The search tool returns what the p
 
 ### What does `otherOfferQuantity` mean?
 
-The number of other sellers offering the same item, as the product page reports it. It arrives with the base call. The offers themselves need `otherSellers`, which costs 10 credits more.
+The number of other sellers offering the same item, as the product page reports it. It arrives with the base call. The offers themselves need `otherSellers`, which costs 5 credits more.
 
 ### Can I use this together with other HasData APIs?
 
@@ -424,9 +418,7 @@ npm install
 HASDATA_API_KEY=your_key_here npm test
 ```
 
-The tests in `test/` assert the tool contract, the part that can break without a commit here. They check that `?apis=amazon` returns the expected tool count, that no name changed, that every tool still declares its required parameter and carries a description, and that the key in use is actually accepted. That last check calls a tool for real and costs 10 credits, which is the price of a canary that can fail for the right reason.
-
-One more test covers a tool this README does not document. The server also lists a reviews tool whose upstream endpoint is retired and answers with an error, so documenting it would send readers at a dead end. The test pins that state instead of ignoring it, and it fails the day the endpoint returns or the day the server drops the tool, which is when this README needs a decision.
+The tests in `test/` assert the tool contract, the part that can break without a commit here. They check that `?apis=amazon` returns exactly four tools, that no name changed, that every tool still declares its required parameter and carries a description, and that the key in use is actually accepted. That last check calls a tool for real and costs 10 credits, which is the price of a canary that can fail for the right reason.
 
 The contract suite also runs weekly on a schedule, because the upstream tool list can change without anyone touching this repository.
 

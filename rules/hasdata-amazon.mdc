@@ -1,11 +1,11 @@
 ---
-description: How to pull Amazon search, product, review and seller data through the HasData MCP server
+description: How to pull Amazon search, product and seller data through the HasData MCP server
 alwaysApply: false
 ---
 
 # Amazon through HasData
 
-Five tools. `hasdata_amazon_search_getSearchResults` takes a query, the other four take an identifier: `asin` for a product or its reviews, `sellerId` for a seller or that seller's catalogue.
+Four tools. `hasdata_amazon_search_getSearchResults` takes a query, the other three take an identifier: `asin` for a product, `sellerId` for a seller or that seller's catalogue.
 
 ## Identifiers are marketplace-scoped
 
@@ -19,7 +19,7 @@ Five tools. `hasdata_amazon_search_getSearchResults` takes a query, the other fo
 
 A search that matches nothing returns a successful result with an empty `productResults` array, so branch on length rather than waiting for an error. A live listing can come back without a usable `currentPrice` when the item is out of stock or sold only through other sellers, so treat the price as optional and say so instead of printing zero.
 
-The reviews tool pages and filters: `stars`, `reviewerType`, `mediaType` and `sortBy` narrow the set at no extra cost, which beats pulling everything and filtering afterwards.
+The product call already reports `otherOfferQuantity`, the count of competing offers. Set `otherSellers` only when the offers themselves are needed, because it raises that call from 10 credits to 15.
 
 ## Prompts and resources
 
